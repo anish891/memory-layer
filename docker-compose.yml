@@ -1,0 +1,82 @@
+name: memory_layer
+
+services:
+  postgres:
+    # Pinned to the same image as CI, so local runs and CI test against one Postgres.
+    image: pgvector/pgvector:0.8.7-pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    environment:
+      POSTGRES_USER: memory_layer
+      # The default is for development only; docker-compose.prod.yml requires one.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-memory-layer}
+      POSTGRES_DB: memory_layer
+    ports:
+      # Loopback only: the default password must not be reachable from the network.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U memory_layer -d memory_layer"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional entity graph. Only started with: docker compose --profile graph up -d
+  neo4j:
+    image: neo4j:5-community@sha256:0bf0ec1c55ca60ea3841fe33615921909b3dd355cd77c1f37ef121fb7192cc88
+    profiles: ["graph"]
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-memory-layer-dev}
+      # Neo4j sizes itself for a server by default; keep it small for a laptop.
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    ports:
+      - "127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687"
+      - "127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474"
+    volumes:
+      - neo4jdata:/data
+    healthcheck:
+      # The HTTP endpoint answers once the database accepts connections.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Not read from .env: there it points at localhost, for running the API outside
+      # Docker. The password, if set, is the one Postgres was given above.
+      MEMORY_LAYER_DATABASE_URL: postgresql://memory_layer:${POSTGRES_PASSWORD:-memory-layer}@postgres:5432/memory_layer
+      MEMORY_LAYER_NEO4J_URL: bolt://neo4j:7687
+    ports:
+      # Loopback only, like the databases: put a TLS proxy in front to serve others.
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    # Hardening (OPS-009): nothing in the image is writable, the process can't gain
+    # privileges, and it holds no Linux capabilities. It writes only the model cache
+    # (the volume below) and /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Time for requests in flight to finish after `docker compose stop` (OPS-006):
+    # uvicorn gives them 20 seconds (Dockerfile), the default 10 would cut them off.
+    stop_grace_period: 30s
+    volumes:
+      # The embedding model downloads on first use; keep it across restarts.
+      # A new volume name: the old "hfcache" volume holds files owned by root, which
+      # the image's unprivileged user can't write. The model downloads again once.
+      - hfcache-app:/home/app/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  neo4jdata:
+  hfcache-app:

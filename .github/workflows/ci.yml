@@ -1,0 +1,247 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly, for CVEs published against dependencies that haven't changed, and the
+  # client versions pull requests skip: security and version-matrix run, the rest skip
+  # (the image is scanned weekly by image.yml). A failure is emailed to whoever last
+  # edited this schedule, by GitHub's own notifications.
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Per event, so a push to main never cancels the weekly scan, or the scan a push.
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    if: github.event_name != 'schedule'  # code checks: unchanged code needs no rerun
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # pg16, pinned by digest (multi-arch index); refresh with docker buildx imagetools inspect
+        image: pgvector/pgvector@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        env:
+          POSTGRES_USER: memory_layer
+          POSTGRES_PASSWORD: memory_layer
+          POSTGRES_DB: memory_layer
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U memory_layer"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      neo4j:
+        # 5-community, pinned by digest (multi-arch index)
+        image: neo4j@sha256:0bf0ec1c55ca60ea3841fe33615921909b3dd355cd77c1f37ef121fb7192cc88
+        env:
+          NEO4J_AUTH: neo4j/memory-layer-dev
+          NEO4J_server_memory_heap_max__size: 512m
+        ports:
+          - 7687:7687
+          - 7474:7474
+        options: >-
+          --health-cmd "wget -q -O /dev/null http://localhost:7474 || exit 1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://memory_layer:memory_layer@localhost:5432/memory_layer
+      TEST_NEO4J_URL: bolt://localhost:7687
+      TEST_NEO4J_PASSWORD: memory-layer-dev
+      # Fail instead of skipping if Postgres or Neo4j isn't reachable.
+      REQUIRE_DB: "1"
+      REQUIRE_GRAPH: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false  # nothing here pushes
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: File hygiene (pre-commit's hooks; ruff and gitleaks have their own steps)
+        env:
+          SKIP: gitleaks,ruff-check,ruff-format
+        run: uvx pre-commit==4.7.0 run --all-files --show-diff-on-failure
+
+      - name: Type check
+        run: uv run pyright
+
+      - name: Type check the tests (basic mode)
+        run: uv run pyright -p pyrightconfig.tests.json
+
+      - name: Tests (and the coverage floor in pyproject.toml)
+        run: uv run pytest --cov --cov-report=term:skip-covered
+
+      - name: The wheel carries every migration and the inspector and console pages
+        # Tests import from the source tree, so a packaging slip would only show at
+        # deploy time.
+        run: |
+          uv build --wheel -o dist
+          expected="$(ls src/memory_layer/migrations/*.sql | wc -l)"
+          test "$(unzip -l dist/*.whl | grep -c 'memory_layer/migrations/0.*\.sql')" -eq "$expected"
+          for page in inspector/app.js inspector/index.html console/app.js console/index.html \
+                      console/style.css console/llms.txt; do
+            unzip -l dist/*.whl | grep -q "memory_layer/$page" || { echo "missing $page"; exit 1; }
+          done
+
+  clients-and-connectors:
+    if: github.event_name != 'schedule'  # code checks: unchanged code needs no rerun
+    # One job for both clients and the three connectors, each on the oldest version it
+    # supports (Python 3.10, Node 20): Actions bills every job by the started minute,
+    # and these each take seconds. The newer versions run weekly (version-matrix).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false  # nothing here pushes
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: |
+            clients/typescript/package-lock.json
+            tests/web/package-lock.json
+
+      - name: Python client (ruff, tests on 3.10, types as 3.10, package)
+        working-directory: clients/python
+        run: |
+          uvx ruff==0.17.6 check . && uvx ruff==0.17.6 format --check .
+          uv run --isolated --python 3.10 --with pytest --with anyio \
+            --with langchain-core --with mcp --with-editable . pytest
+          uv run --isolated --with pyright==1.1.414 --with langchain-core --with mcp \
+            --with-editable . pyright src
+          uv build -o dist && uvx twine==7.0.0 check --strict dist/*
+
+      - name: Connectors (ruff, tests on 3.10, types as 3.10)
+        run: |
+          for connector in gmail web gdrive; do
+            (cd "connectors/$connector" \
+              && uvx ruff==0.17.6 check . && uvx ruff==0.17.6 format --check . \
+              && uv run --isolated --python 3.10 --with pytest --with-editable . pytest \
+              && uv run --isolated --with pyright==1.1.414 --with-editable . pyright src) \
+              || exit 1
+          done
+
+      - name: TypeScript client (build type-checks, tests on Node 20)
+        working-directory: clients/typescript
+        run: npm ci && npm run build && npm test
+
+      - name: Web pages (ESLint with no-unsanitized, runtime tests in jsdom)
+        working-directory: tests/web
+        run: npm ci && npm run lint && npm test
+
+  version-matrix:
+    # The newer Pythons and Nodes the clients support, weekly and on demand: they rarely
+    # break what the oldest passed, so pull requests don't pay for them.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { python: "3.11", node: "22" }
+          - { python: "3.12", node: "24" }
+          - { python: "3.13", node: "24" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false  # nothing here pushes
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: clients/typescript/package-lock.json
+
+      - name: Python client tests
+        working-directory: clients/python
+        env:
+          PYTHON: ${{ matrix.python }}
+        run: >-
+          uv run --isolated --python "$PYTHON" --with pytest --with anyio
+          --with langchain-core --with mcp --with-editable . pytest
+
+      - name: TypeScript client
+        working-directory: clients/typescript
+        run: npm ci && npm run build && npm test
+
+  security:
+    # Fails on: any known CVE in uv.lock or package-lock.json (osv-scanner, pip-audit), a
+    # High+ npm advisory, Medium+ bandit findings (e.g. SQL built from strings), semgrep
+    # findings, a secret anywhere in git history (gitleaks), and risky workflow patterns
+    # (zizmor). Accepted risks: .security/README.md, each with a reason and an expiry.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0  # gitleaks reads the whole history
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
+
+      - name: Dependency CVEs (osv-scanner, OSV database)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src
+          ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+          scan source --config .security/osv-scanner.toml
+          --lockfile uv.lock --lockfile clients/typescript/package-lock.json
+          --lockfile tests/web/package-lock.json
+
+      - name: Dependency CVEs, second source (pip-audit, PyPI advisories)
+        run: |
+          uv export --frozen --no-hashes --all-groups --no-emit-project --no-emit-local \
+            -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip
+
+      - name: npm audit (High and above)
+        working-directory: clients/typescript
+        run: npm audit --audit-level=high
+
+      - name: npm audit, web page test tools (High and above)
+        working-directory: tests/web
+        run: npm audit --audit-level=high
+
+      - name: SAST (bandit, Medium and above)
+        run: uvx bandit==1.9.4 -q -r src clients/python/src connectors/gmail/src connectors/web/src connectors/gdrive/src evaluation -ll
+
+      - name: SAST (semgrep)
+        # Two rules don't fit this stack; see .security/README.md.
+        run: >-
+          uvx semgrep==1.188.0 scan --metrics=off --error
+          --config p/python --config p/typescript --config p/javascript --config p/dockerfile
+          --config p/secrets
+          --exclude-rule python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+          --exclude-rule python.lang.compatibility.python37.python37-compatibility-importlib2
+
+      - name: Secrets in the tree and every commit (gitleaks)
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner
+
+      - name: Workflow injection and supply-chain checks (zizmor)
+        run: uvx zizmor==1.33.1 --config .github/zizmor.yml --min-severity medium .github/workflows

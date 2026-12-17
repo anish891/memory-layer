@@ -1,0 +1,16 @@
+{
+  "name": "memory_layer",
+  "owner": {
+    "name": "memory_layer"
+  },
+  "metadata": {
+    "description": "Plugins for memory_layer, the auditable memory layer for AI agents"
+  },
+  "plugins": [
+    {
+      "name": "memory_layer",
+      "source": "./integrations/cursor",
+      "description": "Long-term memory from your own memory_layer server"
+    }
+  ]
+}

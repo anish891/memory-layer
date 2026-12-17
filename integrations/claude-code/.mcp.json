@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "memory_layer": {
+      "type": "http",
+      "url": "${user_config.api_url}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.api_key}",
+        "X-Memory-Layer-User-Id": "${user_config.user_id}"
+      }
+    }
+  }
+}

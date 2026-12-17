@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>memory_layer console</title>
+  <meta name="description" content="memory_layer console: what an AI agent remembers about each person, where every memory came from, its versions and score, and receipts for what was forgotten. Agents: read /console/llms.txt.">
+  <link rel="help" type="text/plain" href="/console/llms.txt" title="How agents can read and drive this console">
+  <link rel="stylesheet" href="/console/style.css">
+  <script src="/console/app.js" defer></script>
+</head>
+<body>
+  <!-- Sign-in: the key stays in this tab's session storage only. -->
+  <section id="gate" class="gate">
+    <form id="connect" class="gate-card" autocomplete="off">
+      <h1 class="wordmark">memory_layer</h1>
+      <p class="lede">See what your agent believes about a person, why it believes it, and prove what it forgot.</p>
+      <label class="field">API key
+        <input id="key" type="password" placeholder="mr_…" spellcheck="false">
+        <small>Kept for this browser tab only. Leave empty if auth is off.</small>
+      </label>
+      <label class="field">User id
+        <input id="user" placeholder="asha" spellcheck="false" list="known-users">
+        <small>Leave empty to pick from everyone this key may see.</small>
+      </label>
+      <datalist id="known-users"></datalist>
+      <button class="primary" type="submit">Open console</button>
+      <p id="gate-error" class="error" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <aside class="rail">
+      <div class="wordmark small">memory_layer</div>
+      <nav id="nav" aria-label="Sections">
+        <button data-view="people">People</button>
+        <button data-view="overview">Overview</button>
+        <button data-view="memories">Memories</button>
+        <button data-view="conversation">Conversation</button>
+        <button data-view="changes">What changed</button>
+        <button data-view="review">Review <span id="review-count" class="count" hidden></span></button>
+        <button data-view="graph">Graph</button>
+        <button data-view="lab">Search lab</button>
+        <button data-view="profile">Profile</button>
+        <button data-view="audit">Audit log</button>
+        <button data-view="erase">Forget &amp; revert</button>
+      </nav>
+      <div class="rail-foot">
+        <button id="open-palette" class="quiet hint" type="button" title="Command palette">Commands <kbd>⌘K</kbd></button>
+        <p class="hint">Press <kbd>?</kbd> for shortcuts</p>
+        <button id="signout" class="quiet">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="stage">
+      <header class="topbar">
+        <form id="switch-user" class="user-switch" autocomplete="off">
+          <label for="user-input" class="sr-only">User id</label>
+          <input id="user-input" list="known-users" spellcheck="false" placeholder="user id">
+          <button type="submit" class="quiet">Switch</button>
+        </form>
+        <div class="asof">
+          <label for="asof">Believed as of</label>
+          <input id="asof" type="datetime-local">
+          <button id="asof-clear" class="quiet" type="button" hidden>Now</button>
+        </div>
+        <button id="live" class="live" type="button" hidden aria-live="polite"></button>
+        <span id="chain-badge" class="badge" title="Audit hash chain">chain: unchecked</span>
+        <button id="copy-page" class="quiet" type="button" title="Copy what this page shows as Markdown, for an LLM or agent (y)">Copy for LLM</button>
+      </header>
+
+      <main id="view" tabindex="-1"></main>
+    </div>
+
+    <aside id="drawer" class="drawer" hidden aria-label="Memory detail" tabindex="-1">
+      <div class="drawer-head">
+        <div id="drawer-tabs" class="tabs" role="tablist"></div>
+        <div class="row">
+          <button id="drawer-copy" class="quiet" type="button" title="Copy this memory, its sources, versions and audit trail as Markdown">Copy</button>
+          <button id="drawer-close" class="quiet" aria-label="Close detail">Close</button>
+        </div>
+      </div>
+      <div id="drawer-body" class="drawer-body" role="tabpanel"></div>
+    </aside>
+  </div>
+
+  <dialog id="modal"><div id="modal-body"></div></dialog>
+  <dialog id="palette" class="palette" aria-label="Command palette">
+    <input id="palette-input" aria-label="Go to, open a user, search memories" placeholder="Go to, open a user, search memories…" autocomplete="off" spellcheck="false"
+           role="combobox" aria-expanded="true" aria-controls="palette-list">
+    <ul id="palette-list" role="listbox"></ul>
+  </dialog>
+  <!-- What the current page shows, as JSON, for agents that read the DOM. Not executed. -->
+  <script type="application/json" id="mr-state">{}</script>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

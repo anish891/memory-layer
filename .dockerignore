@@ -1,0 +1,24 @@
+.git
+.venv
+.env
+.claude
+CLAUDE.md
+**/__pycache__
+.pytest_cache
+.ruff_cache
+evaluation/data
+evaluation/runs
+# Only pyproject.toml, uv.lock, README.md, src and the Python client are copied into the
+# image; keep the rest (and any local notes) out of the build context too.
+clients/*
+!clients/python
+clients/python/.venv
+clients/python/tests
+tests
+docs
+integrations
+reports
+research_notes
+dist
+htmlcov
+.coverage

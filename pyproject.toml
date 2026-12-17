@@ -1,0 +1,104 @@
+[project]
+name = "memory-layer"
+version = "0.11.0"
+description = "Auditable memory layer for AI agents: memory your agent can justify."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "httpx>=0.27",
+    "pgvector>=0.3",
+    "numpy>=1.26",  # imported directly, not only through sentence-transformers
+    "sentence-transformers>=6.0",  # activation_fn (4.0) and get_embedding_dimension (6.0)
+    "torch>=2.5",
+    "boto3[crt]>=1.35",
+    "neo4j>=5.25",
+    "pypdf>=7.3.1",
+    "python-docx>=1.2.0",
+    "python-multipart>=0.0.34",
+    # /mcp serves the MCP tools, which live in the client package (one implementation).
+    # Pinned to this release: unpinned, a package index could supply any version, or a
+    # package someone else registered under the name.
+    "memory-layer-client[mcp]==0.11.0",
+]
+
+[project.scripts]
+memory-layer-mcp = "memory_layer.mcp_server:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "pyright==1.1.414",  # pinned: a new release can add errors on code that didn't change
+    "hypothesis>=6.100",  # property-based tests: tests/test_properties.py
+    "pytest-cov>=6.0",  # coverage gate: [tool.coverage.report] fail_under
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/memory_layer"]
+
+# An allowlist, so untracked local folders (notes, scratch output) never end up in the
+# sdist. The Python client is its own package and is left out.
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src",
+    "tests",
+    "evaluation",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+    "uv.lock",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests", "."]
+addopts = "-q"
+# A new warning fails the suite (QA-010): the suite has none, and stays that way.
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["memory_layer"]
+
+[tool.coverage.report]
+# 96% when this was set (13 December 2026). `make check` and CI fail below it.
+fail_under = 95
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.12"
+# The code that decides who may do what, the tamper-evident log, and erasure: held to
+# strict (DX-007). Tests are checked too: pyrightconfig.tests.json.
+strict = ["src/memory_layer/auth.py", "src/memory_layer/audit", "src/memory_layer/memory/forget.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+# Linux (Docker, CI) gets CPU-only torch: the default wheels bundle CUDA and are huge.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+# The Python client, installed from this repo: /mcp serves its MCP tools, and
+# tests/db/test_sdk_end_to_end.py checks it against the real API.
+memory-layer-client = { path = "clients/python", editable = true }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

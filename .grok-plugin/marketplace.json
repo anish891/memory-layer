@@ -1,0 +1,17 @@
+{
+  "name": "memory_layer",
+  "description": "Plugins for memory_layer, the auditable memory layer for AI agents",
+  "owner": {
+    "name": "memory_layer"
+  },
+  "plugins": [
+    {
+      "name": "memory_layer",
+      "source": {
+        "type": "local",
+        "path": "./integrations/grok"
+      },
+      "description": "The memory_layer memory skill"
+    }
+  ]
+}

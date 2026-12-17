@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>memory_layer inspector</title>
+  <link rel="stylesheet" href="/inspect/style.css">
+  <script src="/inspect/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand">memory_layer <span>inspector</span></div>
+    <form id="connect" autocomplete="off">
+      <label>API key <input id="key" type="password" placeholder="mr_… (not needed if auth is off)"></label>
+      <label>User id <input id="user" placeholder="asha" required></label>
+      <button type="submit">Open</button>
+    </form>
+  </header>
+  <p class="note">Read-only. Every view is a normal API read, so it is audited under your key like any other.</p>
+
+  <nav id="tabs" hidden aria-label="Views">
+    <button data-tab="memories" class="active" aria-current="page">Memories</button>
+    <button data-tab="documents">Documents</button>
+    <button data-tab="connectors">Connectors</button>
+    <button data-tab="profile">Profile</button>
+    <button data-tab="audit">Audit log</button>
+  </nav>
+
+  <main>
+    <section id="memories" class="tab" hidden>
+      <form id="search" class="filters">
+        <input id="query" aria-label="Search text" placeholder="Search text (leave empty to list newest first)">
+        <label><input type="checkbox" id="history"> superseded versions</label>
+        <label><input type="checkbox" id="quarantined"> quarantined</label>
+        <label><input type="checkbox" id="unconfirmed" checked> unconfirmed</label>
+        <label>as of <input type="datetime-local" id="asof"></label>
+        <label><input type="checkbox" id="chunks"> document passages</label>
+        <button type="submit">Show</button>
+      </form>
+      <div class="split">
+        <div id="list" class="list"></div>
+        <div id="detail" class="detail"><p class="empty">Pick a memory to see where it came from.</p></div>
+      </div>
+    </section>
+
+    <section id="documents" class="tab" hidden>
+      <div class="filters">
+        <label><input type="checkbox" id="forgotten-docs"> forgotten and deleted</label>
+      </div>
+      <div class="split">
+        <div id="doc-list" class="list"></div>
+        <div id="doc-detail" class="detail"><p class="empty">Pick a document to see its versions, chunks and audit entries.</p></div>
+      </div>
+    </section>
+
+    <section id="connectors" class="tab" hidden></section>
+
+    <section id="profile" class="tab" hidden></section>
+
+    <section id="audit" class="tab" hidden>
+      <div class="filters">
+        <button id="verify" type="button">Verify the hash chain</button>
+        <span id="verdict" role="status"></span>
+      </div>
+      <div id="entries"></div>
+    </section>
+  </main>
+  <p id="error" role="alert" hidden></p>
+  <p id="announce" class="visually-hidden" aria-live="polite"></p>
+</body>
+</html>

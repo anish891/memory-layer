@@ -1,0 +1,20 @@
+{
+  "sha256": {
+    "answer-v2": "0247c94a5d202d78a9ffc72a7f239dbde240f3b96d73c1f91647d923a8f49a95",
+    "classify-v2": "c4b1242e8b2652abf513d232ec2d65a9e853d06528ace4af1ee050820fdca72c",
+    "classify-v3": "247c9b889f90cbd7f589aabafb566d0c7fc6ba1ffd73f29ae6f7c4b3537411fa",
+    "document-extract": "eb04e3f094b4cd8d95c710d46ee0ced3975daea3afcd38fb24991d75aa4e0edc",
+    "extract-v2": "830978ce49d1956d1644e32ef91d0b5ddae49c70be19ec2c17531557c2f2a85b",
+    "extract-v3": "4dfa17286ddf120a127b25fed4d77d2a29c5d3d6a5b6b52a9d3923cd07821c1b",
+    "extract-v4": "0df9d55dcd05b9a12915d181022b6b2abe90eddf17db05b292cd30cb8e0d4986",
+    "extract-v5": "f47b3c8bc14aee6c2463530cac3d03b8b61265a98be7e362543ab53450a2826e",
+    "extract-v6": "e29febaf46b8ebc251153488e900f72b390116231c9b6da438e8c4a2eae68065",
+    "extract-v7": "4f2d8f0abb7da3c7ee2819114753686609890dc3f43339df0482f4fb7d944207",
+    "extract-v8": "1f73d73eaeb40b0e4ed7017e3dc5eaab4cfaa568811907b58df25b72d304e754",
+    "judge-v1": "d3b27b83e2c6b7839c94f686ac4297d64de5f99f3571fb03ea17b381770bfcef",
+    "profile-v1": "e4804d8f6193a9a8c5b8bfcad5e75543e0d8ae789fa79330f57c020f7d8065c4"
+  },
+  "retired": [
+    "classify-v1"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "name": "memory-layer-client",
+  "version": "0.11.0",
+  "description": "TypeScript client for memory_layer, the auditable memory layer for AI agents.",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/anish891/memory-layer/tree/main/clients/typescript#readme",
+  "bugs": {
+    "url": "https://github.com/anish891/memory-layer/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ai": {
+      "types": "./dist/ai.d.ts",
+      "default": "./dist/ai.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "keywords": [
+    "memory_layer",
+    "memory",
+    "agent-memory",
+    "agents",
+    "llm",
+    "mcp",
+    "rag",
+    "audit",
+    "ai-sdk",
+    "vercel-ai-sdk"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anish891/memory-layer",
+    "directory": "clients/typescript"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test build-test/test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "ai": ">=5",
+    "zod": "^3.25.76 || ^4"
+  },
+  "peerDependenciesMeta": {
+    "ai": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "ai": "^7.0.184",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "sample_id": "tiny-1",
+    "conversation": {
+      "speaker_a": "Priya",
+      "speaker_b": "Sam",
+      "session_1_date_time": "10:00 am on 3 March, 2023",
+      "session_1": [
+        {"speaker": "Priya", "dia_id": "D1:1", "text": "I just moved to Pune for a new job."},
+        {"speaker": "Sam", "dia_id": "D1:2", "text": "Congrats! I adopted a cat named Miso last week.",
+         "img_url": ["https://example.invalid/cat.jpg"], "blip_caption": "a grey cat on a sofa"}
+      ],
+      "session_2_date_time": "6:30 pm on 20 April, 2023",
+      "session_2": [
+        {"speaker": "Priya", "dia_id": "D2:1", "text": "Work is great. I started learning the violin yesterday."},
+        {"speaker": "Sam", "dia_id": "D2:2", "text": "Miso knocked over my plant again."}
+      ],
+      "session_3_date_time": "",
+      "session_3": []
+    },
+    "qa": [
+      {"question": "Where did Priya move?", "answer": "Pune", "evidence": ["D1:1"], "category": 4},
+      {"question": "When did Priya start learning the violin?", "answer": "19 April 2023", "evidence": ["D2:1"], "category": 2},
+      {"question": "How many pets does Sam have?", "answer": 1, "evidence": ["D1:2"], "category": 1},
+      {"question": "What is Priya's favourite colour?", "adversarial_answer": "blue", "evidence": [], "category": 5}
+    ]
+  }
+]

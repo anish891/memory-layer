@@ -1,0 +1,14 @@
+{
+  "name": "memory_layer",
+  "description": "Claude Code plugins for memory_layer, the auditable memory layer for AI agents",
+  "owner": {
+    "name": "memory_layer"
+  },
+  "plugins": [
+    {
+      "name": "memory_layer",
+      "source": "./integrations/claude-code",
+      "description": "Long-term memory for Claude Code from your own memory_layer server"
+    }
+  ]
+}

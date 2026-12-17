@@ -1,0 +1,19 @@
+{
+  "name": "memory_layer",
+  "interface": {
+    "displayName": "memory_layer"
+  },
+  "plugins": [
+    {
+      "name": "memory_layer",
+      "source": {
+        "source": "local",
+        "path": "./integrations/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  // Compiles the tests (and the sources they import) to plain JavaScript, so they run
+  // on every supported Node, including 20, which can't run .ts files itself.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "build-test",
+    "declaration": false,
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test"]
+}

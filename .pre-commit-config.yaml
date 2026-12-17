@@ -1,0 +1,42 @@
+# Fast checks on staged files before each commit. The full suite is `make check`.
+#
+#   uvx pre-commit install          # once per clone
+#   uvx pre-commit run --all-files  # on demand
+#
+# ruff runs through uv, so its version is the one in uv.lock, the same as CI's.
+# Hook repositories are pinned to commit SHAs (tag in the comment), like the CI actions.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # v6.0.0
+    hooks:
+      - id: check-yaml
+        # Syntax only: compose files use tags (!reset, !override) a plain loader refuses.
+        args: ["--unsafe"]
+      - id: check-json
+        exclude: tsconfig.*\.json$  # JSON with comments, which tsc accepts
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: end-of-file-fixer
+        exclude: ^tests/fixtures/  # recorded dumps stay byte for byte
+      - id: trailing-whitespace
+        exclude: ^tests/fixtures/
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format --check
+        entry: uv run ruff format --check --force-exclude
+        language: system
+        types_or: [python, pyi]

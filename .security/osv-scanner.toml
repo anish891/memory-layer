@@ -1,0 +1,8 @@
+# Accepted dependency advisories. Each entry needs an id, a reason, and an expiry
+# (ignoreUntil); osv-scanner reports it again once the expiry passes. Keep this
+# in step with the table in .security/README.md.
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-03-01
+# reason = "Unreachable: ..."

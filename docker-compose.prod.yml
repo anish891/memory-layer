@@ -1,0 +1,40 @@
+# Production overrides for docker-compose.yml (docs/operations.md#running-it-in-production):
+#
+#   POSTGRES_PASSWORD=... docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# What it changes: a required database password, production mode (the server refuses development defaults and free LLM models), restart
+# after crashes and reboots, the databases not published at all, and the API published
+# on this host's loopback only, for a TLS proxy on the same host to reach.
+#
+# Put the secrets in a .env file next to these, or in the environment: POSTGRES_PASSWORD,
+# NEO4J_PASSWORD, and the LLM provider's key (.env.example lists them).
+
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    ports: !reset []
+    restart: unless-stopped
+
+  # Only with --profile graph. Set NEO4J_PASSWORD, and the same as
+  # MEMORY_LAYER_NEO4J_PASSWORD for the API: production mode refuses the development one.
+  neo4j:
+    ports: !reset []
+    restart: unless-stopped
+
+  api:
+    environment:
+      MEMORY_LAYER_ENVIRONMENT: production
+      # One JSON object per log line, for a log collector (docs/operations.md).
+      MEMORY_LAYER_LOG_FORMAT: json
+      MEMORY_LAYER_DATABASE_URL: postgresql://memory_layer:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/memory_layer
+      # Which addresses may say, in X-Forwarded-For, who the client really is. Rate
+      # limits and logs use that address. A proxy on this host reaches the API through
+      # Docker's gateway (e.g. 172.17.0.1), not 127.0.0.1, so uvicorn's default would
+      # put every client behind the proxy in one bucket. "*" is safe here only because
+      # the port below is bound to loopback: if you publish it more widely, list your
+      # proxy's address instead, or clients could pretend to be anyone.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
+    ports: !override
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    restart: unless-stopped

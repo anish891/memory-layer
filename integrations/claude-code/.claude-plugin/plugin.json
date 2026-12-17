@@ -1,0 +1,48 @@
+{
+  "name": "memory_layer",
+  "version": "0.11.0",
+  "description": "Long-term memory for Claude Code from your own memory_layer server: every memory has a source, and forgetting comes with a receipt.",
+  "author": {
+    "name": "memory_layer"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/anish891/memory-layer",
+  "userConfig": {
+    "api_url": {
+      "type": "string",
+      "title": "API URL",
+      "description": "Where your memory_layer API runs, without /mcp, e.g. http://localhost:8000 (use https off your own machine: the key travels in a header)",
+      "default": "http://localhost:8000"
+    },
+    "api_key": {
+      "type": "string",
+      "title": "API key",
+      "description": "A memory_layer key (python -m memory_layer.keys create ...). Leave empty if the server runs with auth off.",
+      "sensitive": true
+    },
+    "user_id": {
+      "type": "string",
+      "title": "User id",
+      "description": "Whose memories the tools read and write, e.g. your own name",
+      "required": true
+    },
+    "recall_at_start": {
+      "type": "boolean",
+      "title": "Brief at session start",
+      "description": "At the start of each session, add what memory_layer knows about you (open items, facts to confirm, recent facts) to the context",
+      "default": true
+    },
+    "recall_each_prompt": {
+      "type": "boolean",
+      "title": "Recall on every prompt",
+      "description": "Add the three memories closest to each prompt. Off by default: they are often unrelated",
+      "default": false
+    },
+    "save_prompts": {
+      "type": "boolean",
+      "title": "Save your prompts",
+      "description": "Send each prompt to memory_layer, which keeps it and learns lasting facts from it (one LLM call each, on the server). Off by default",
+      "default": false
+    }
+  }
+}

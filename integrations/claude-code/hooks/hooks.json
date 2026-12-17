@@ -1,0 +1,28 @@
+{
+  "description": "memory_layer: brief the agent at session start; optionally recall and save on each prompt (see the plugin's settings)",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/memory-layer-hook.sh\" session-start",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/memory-layer-hook.sh\" prompt",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

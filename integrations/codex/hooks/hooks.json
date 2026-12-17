@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/hooks/memory-layer-hook.sh\" session-start",
+            "timeout": 10,
+            "statusMessage": "Loading memory_layer memory"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/hooks/memory-layer-hook.sh\" prompt",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

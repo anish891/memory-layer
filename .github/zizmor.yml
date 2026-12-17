@@ -1,0 +1,4 @@
+# Findings accepted with a reason and a review date (see .security/README.md).
+# None at the moment: release-client.yml was hardened (permissions, no persisted
+# credentials, no cache in the publishing job).
+rules: {}

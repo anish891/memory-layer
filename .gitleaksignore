@@ -1,0 +1,3 @@
+# Findings gitleaks reports that are not secrets. Each line is a finding's fingerprint
+# (commit:file:rule:line); the reason is in .security/README.md.
+4827f1c9d7218708101f997501f1a200481a9601:scripts/smoke_image.sh:curl-auth-header:24

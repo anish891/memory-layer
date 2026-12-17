@@ -1,0 +1,41 @@
+# Claude Code — local only, never committed
+.claude/
+CLAUDE.md
+
+# Private working notes and review write-ups: kept out of commits (and of the sdist,
+# whose include list in pyproject.toml doesn't name them).
+reports/
+research_notes/
+REVIEW_REPORT.md
+
+# Python
+# The client is tested against its dependencies' latest releases (see ci.yml),
+# so it has no lock file of its own.
+clients/python/uv.lock
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local config and data
+.env
+# Evaluation: LoCoMo is CC BY-NC 4.0, so the dataset is downloaded, never committed;
+# raw run output quotes it too.
+evaluation/data/
+evaluation/runs/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Tools for the web page tests (tests/web)
+node_modules/

@@ -1,0 +1,50 @@
+name: Release Python client
+
+# Push a tag like client-v0.4.0 to publish memory-layer-client to PyPI.
+# Uses PyPI trusted publishing, so no API token is stored in GitHub. One-time setup on
+# pypi.org: add a trusted publisher for project memory-layer-client, this repository,
+# workflow release-client.yml, environment pypi.
+
+on:
+  push:
+    tags: ["client-v*"]
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read  # checkout of a private repository needs it
+      id-token: write
+    defaults:
+      run:
+        working-directory: clients/python
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5.4.2
+        with:
+          enable-cache: false  # never restore a cache into a job that publishes
+
+      - name: Tag matches the package version
+        run: |
+          version=$(grep -oP '(?<=__version__ = ")[^"]+' src/memory_layer_client/_version.py)
+          test "client-v$version" = "$GITHUB_REF_NAME" || {
+            echo "tag $GITHUB_REF_NAME doesn't match version $version"; exit 1; }
+
+      - name: Test
+        run: >-
+          uv run --isolated --with pytest --with anyio --with langchain-core --with mcp
+          --with-editable . pytest
+
+      - name: Build
+        run: uv build -o dist && uvx twine==7.0.0 check --strict dist/*
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          packages-dir: clients/python/dist

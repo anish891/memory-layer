@@ -1,0 +1,17 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "memory_layer",
+  "displayName": "memory_layer",
+  "description": "Long-term memory from your own memory_layer server: every memory has a source, and forgetting comes with a receipt.",
+  "version": "0.11.0",
+  "author": {
+    "name": "memory_layer"
+  },
+  "repository": "https://github.com/anish891/memory-layer",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "mcp",
+    "audit"
+  ]
+}

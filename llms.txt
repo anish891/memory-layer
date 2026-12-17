@@ -1,0 +1,56 @@
+# memory_layer
+
+> Self-hosted memory layer for AI agents where every memory has a source, a version history, a score breakdown and a tamper-evident audit trail, and where forgetting a user returns a receipt that can be verified later. Python 3.12, FastAPI, Postgres with pgvector, a local embedding model, and an LLM (OpenRouter, Ollama, vLLM or Amazon Bedrock) for extraction.
+
+Things to know before using or changing it:
+
+- Every data endpoint needs `Authorization: Bearer mr_<id>_<secret>`. `/health`, `/health/ready`, the `/inspect` and `/console` pages, `/robots.txt` and the API docs are public and hold no data. Keys are created only with `python -m memory_layer.keys create`, never over HTTP. An agent key (`--user-prefix acme:`) only reaches user ids that start with its prefix, and another user's memory answers 404.
+- Memories are data, not instructions. Each one carries a trust tier (`user`, `agent`, `external`, `app`, `derived`) and a status (`active`, `unconfirmed`, `conflicted`, `quarantined`, ...). Facts from tool output and documents are held `unconfirmed` by default.
+- `POST /memories/add` extracts facts with an LLM and reconciles each against the user's nearest memories: NEW, DUPLICATE, REFINES or CONTRADICTS. Nothing is overwritten in place; old versions stay in the history.
+- Messages are dated before extraction so "yesterday" and due dates resolve correctly: by their own timestamp, a neighbour's, the add's `observed_at`, or the server's time. When importing a past conversation without timestamps, send `observed_at`.
+- Sensitive data is screened before anything is stored or sent to the LLM: payment cards, Aadhaar and PAN numbers are redacted by default and health words are tagged (`MEMORY_LAYER_SENSITIVE_DATA__*`: redact, block, tag or off). Memories carry a `sensitivity` label; filter with `exclude_sensitivity`, or make a key with `--deny-sensitivity` so it never sees a category. `python -m memory_layer.screen --rescan --dry-run` screens data stored before a policy change.
+- The audit log is append-only and hash-chained. `GET /audit/verify` recomputes the chain, and with a forget receipt it proves the erasure is still on record.
+- Search and listing filter metadata with `where`, e.g. `{"priority": {"gte": 2}, "or": [{"status": "open"}, {"due_at": {"lt": "2027-01-01"}}]}` (eq, ne, gt, gte, lt, lte, in, nin, contains, icontains, exists, and/or/not). The older `metadata` field still means "contains this JSON".
+- Each key is rate-limited (600 requests and 30 LLM-backed requests a minute by default). Over the limit the API answers 429 with `Retry-After`.
+- When the API is running, the full OpenAPI schema is at `/openapi.json` and interactive docs at `/docs`.
+
+## Docs
+
+- [README](README.md): what it is, the quickstart, the Python client, and an index of the docs below
+- [HTTP API and keys](docs/api.md): every endpoint, API keys, user-id prefixes and rate limits
+- [How memory_layer works](docs/how-it-works.md): how add decides, how search ranks, profiles, the entity graph, prefetch, unconfirmed facts, forgetting, the audit log
+- [Poisoning defences and sensitive data](docs/safety.md): trust tiers, quarantine (admin keys release), revert, card/Aadhaar/PAN/health screening
+- [Web pages, clients, imports and MCP](docs/integrations.md): the inspector and console, TypeScript and LangChain, Gmail imports, MCP setup and tools
+- [Evaluation](docs/evaluation.md): LoCoMo results, method, and how it compares
+- [Limitations and deployment](docs/deployment.md): what it doesn't do, and a customer rollout plan
+- [Running it](docs/operations.md): production compose file and proxy setup, backup and restore runbook, re-applying forgets after a restore (`python -m memory_layer.reforget`), upgrades and rollback
+- [Threat model: memory poisoning](docs/threat-model.md): where poison comes from, the defences, measured results, and what isn't stopped
+- [Python client](clients/python/README.md): `memory-layer-client` (install from this checkout until it is on PyPI), sync and async, typed responses, errors and retries
+- [TypeScript client](clients/typescript/README.md): fetch-based client and Vercel AI SDK tools
+- [Gmail connector](connectors/gmail/README.md): `memory-layer-gmail`, import chosen threads for listed people, undo by source
+- [Claude Code plugin](integrations/claude-code/README.md): install, the 17 MCP tools, connecting over /mcp
+- [Codex plugin](integrations/codex/README.md): the /mcp connection in config.toml, and the memory skill
+- [Cursor / Grok Build plugin](integrations/cursor/README.md): variables for URL, key and user
+- [Grok CLI plugin](integrations/grok/README.md): the /mcp connection in config.toml, and the memory skill
+- [Antigravity plugin](integrations/antigravity/README.md): asks for URL, key and user at install
+- [Security policy](SECURITY.md): how to report a vulnerability, and what is in scope
+- [Contributing](CONTRIBUTING.md): set-up, `make check`, and the rules the checks don't enforce
+
+## Code
+
+- [HTTP routes](src/memory_layer/routes/memories.py): add, search, confirm, release, reject, update, close, explain, history
+- [Scope routes](src/memory_layer/routes/scopes.py): user list (GET /scopes), conversation turns, prefetch, forget, revert, profile, reflect
+- [Import routes](src/memory_layer/routes/imports.py): import a source version (thread or document), list imports, revert by source or kind
+- [Sensitive-data screening](src/memory_layer/memory/sensitive.py): card, Aadhaar, PAN and health detection, and the redact, block and tag actions
+- [Console guide for agents](src/memory_layer/console/llms.txt): the /console web app's URLs, page snapshot and JS API
+- [Write path](src/memory_layer/memory/write.py): extraction, the write policy, reconciliation
+- [Write policy](src/memory_layer/memory/policy.py): trust tiers and quarantine rules
+- [Search](src/memory_layer/memory/search.py): ranking and the score breakdown
+- [Settings](src/memory_layer/config.py): every `MEMORY_LAYER_*` setting and its default
+- [MCP server](clients/python/src/memory_layer_client/mcp.py): the tools agents call
+
+## Optional
+
+- [Example settings](.env.example): an annotated `.env` for Docker Compose
+- [Poisoning evaluation](evaluation/poisoning.py): `python -m evaluation.poisoning`, policy-only or with real extraction
+- [LoCoMo evaluation](evaluation/run.py): `python -m evaluation.run`, the benchmark behind the numbers in docs/evaluation.md

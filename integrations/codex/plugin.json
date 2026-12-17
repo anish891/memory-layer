@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "memory_layer",
+  "version": "0.11.0",
+  "description": "Long-term memory for Codex from your own memory_layer server: every memory has a source, and forgetting comes with a receipt.",
+  "author": {
+    "name": "memory_layer"
+  },
+  "repository": "https://github.com/anish891/memory-layer",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "mcp",
+    "audit"
+  ]
+}

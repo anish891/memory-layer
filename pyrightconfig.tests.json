@@ -1,0 +1,11 @@
+{
+  "include": ["tests"],
+  "exclude": ["tests/fixtures"],
+  "typeCheckingMode": "basic",
+  "pythonVersion": "3.12",
+  "extraPaths": ["tests", "tests/db"],
+  "reportArgumentType": "none",
+  "reportCallIssue": "none",
+  "reportOptionalMemberAccess": "none",
+  "reportOptionalSubscript": "none"
+}

@@ -1,0 +1,53 @@
+{
+  "messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "content": "Hi! I'm Asha. I live in Pune and work as a data engineer at Acme."
+    },
+    {
+      "id": "m2",
+      "role": "assistant",
+      "content": "Nice to meet you, Asha! How can I help today?"
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "content": "Maybe I'll get a cat someday, who knows."
+    }
+  ],
+  "extraction": {
+    "facts": [
+      {
+        "text": "User's name is Asha.",
+        "entities": ["Asha"],
+        "confidence": 0.95,
+        "source_message_id": "m1"
+      },
+      {
+        "text": "User lives in Pune.",
+        "entities": ["Pune"],
+        "confidence": 0.95,
+        "source_message_id": "m1"
+      },
+      {
+        "text": "User works as a data engineer at Acme.",
+        "entities": ["Acme"],
+        "confidence": 0.9,
+        "source_message_id": "m1"
+      },
+      {
+        "text": "User might get a cat.",
+        "entities": ["cat"],
+        "confidence": 0.4,
+        "source_message_id": "m3"
+      },
+      {
+        "text": "User enjoys hiking.",
+        "entities": ["hiking"],
+        "confidence": 0.9,
+        "source_message_id": "m99"
+      }
+    ]
+  }
+}
